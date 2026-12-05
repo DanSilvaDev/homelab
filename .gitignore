@@ -1,0 +1,5 @@
+# Wolf (gaming): chave e certificado do servidor nunca vão para o repositório.
+# O config.toml versionado em apps/wolf/config/ é exportado SEM os blocos
+# [[paired_clients]] (certificados dos clientes) - ver clusters/gaming/config.md.
+apps/wolf/**/*.pem
+apps/wolf/**/*.key

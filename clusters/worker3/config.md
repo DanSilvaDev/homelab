@@ -34,7 +34,8 @@ Adiados (medir consumo antes): PCIe ASPM (histórico de instabilidade de NIC no 
 - Kernel: `7.0.0-44-generic` (os outros nodes estão em `7.0.0-43` — diferença só de patch)
 - Hostname: `worker3`
 - Usuário: `kubecluster` (mesmo do control-plane)
-- IP: `192.168.3.106/24` na `enp6s0` (DHCP + reserva por MAC no roteador)
+- IP: `192.168.3.106/24` na `enp6s0`, **fixo** desde 2026-12-05 (antes: DHCP + reserva; a reserva continua no roteador como guarda). `/etc/netplan/90-worker3.yaml` complementa o `00-installer-config.yaml` do subiquity (que mantém `match`/`set-name`/`wakeonlan`): `dhcp4: false`, `dhcp6: false`, `accept-ra: false` (sem IPv6 global), gateway `192.168.3.1`, DNS `192.168.3.200`. Rede do cloud-init desativada (`/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg`). Motivo: [known-issue da perda do IPv4](../../known-issues/worker3_notready_hang_ipv4_address_lost.md)
+- k3s: `/etc/rancher/k3s/config.yaml` com `node-ip: 192.168.3.106` (2026-12-05) — node registrado só com o IPv4, sem o IPv6 SLAAC que gerava erros `secondaryNodeIP` quando o ISP trocava o prefixo
 - NIC: Realtek RTL8125 2.5GbE (`10ec:8125`, slot `06:00.0`), MAC `b0:82:e2:4c:5a:d2`
 - Wake-on-LAN no Linux: a placa suporta (`Supports Wake-on: pumbg`), mas vinha em `Wake-on: d` (desativado) mesmo com o WoL ligado na BIOS. Persistido com `wakeonlan: true` no netplan (gera `WakeOnLan=magic` em `/run/systemd/network/10-netplan-enp6s0.link`, aplicado no boot) em 2026-11-22
 - Acesso SSH: por chave Ed25519 (`~/.ssh/id_ed25519_homelab` no host administrador); senha desabilitada via drop-in `/etc/ssh/sshd_config.d/00-disable-password.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`) — o prefixo `00-` garante precedência sobre o `50-cloud-init.conf` (no sshd vale o primeiro valor lido)
@@ -111,6 +112,8 @@ Sem taint no worker3 por enquanto: aceita qualquer workload como um worker comum
 - [x] Confirmar C-states (`cpuidle`: `POLL`, `C1`, `C2`)
 - [x] Fase 2: GPU no k8s (generic-device-plugin, `devic.es/amdgpu`) + Jellyfin migrado do worker2 com VA-API e cache local (2026-11-22) — transcode validado (`h264 -> hevc (hevc_vaapi)`, `scale_vaapi`)
 - [x] Fase 4 (antecipada): Wolf/Moonlight — LV `/srv/games`, `uinput`/`uhid`, regras udev, pod `wolf` + sidecar dind; Steam e Wolf UI funcionando (2026-11-22) — ver [gaming/config.md](../gaming/config.md)
+- [x] IP fixo + `accept-ra: false` + `node-ip` (2026-12-05) — validado após reboot: `192.168.3.106,worker3`, `Wake-on: g`, 0 `secondaryNodeIP`
+- [ ] Pods do Wolf/Jellyfin ficam `Failed` (`UnexpectedAdmissionError`) após reboot — [known-issue](../../known-issues/worker3_gpu_pods_failed_unexpectedadmissionerror_after_reboot.md)
 - [ ] Testar o "Wake PC" do Moonlight
 - [ ] Fase 3: Ollama + Open WebUI — ver [ideas/worker3_gpu_node.md](../../ideas/worker3_gpu_node.md)
 
@@ -170,6 +173,32 @@ sudo poweroff
 # [control-plane] magic packet para o MAC do worker3 (python3 do sistema, sem instalar nada)
 python3 -c 'import socket;p=b"\xff"*6+bytes.fromhex("b082e24c5ad2")*16;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1);s.sendto(p,("192.168.3.255",9))'
 kubectl get nodes -w                                                     # worker3 NotReady -> Ready
+
+# IP fixo + sem IPv6 global + node-ip (2026-12-05)
+echo 'network: {config: disabled}' | sudo tee /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
+sudo tee /etc/netplan/90-worker3.yaml >/dev/null <<'EOF'
+network:
+  version: 2
+  ethernets:
+    enp6s0:
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      addresses: [192.168.3.106/24]
+      routes:
+        - to: default
+          via: 192.168.3.1
+      nameservers:
+        addresses: [192.168.3.200]
+EOF
+sudo chmod 600 /etc/netplan/90-worker3.yaml
+sudo netplan get ethernets.enp6s0                                        # config combinada com o subiquity
+sudo netplan generate && sudo netplan try
+sudo ip -6 addr flush dev enp6s0 scope global                            # remove o SLAAC que já existia
+sudo mkdir -p /etc/rancher/k3s                                           # não existe num agent
+printf 'node-ip: 192.168.3.106\n' | sudo tee /etc/rancher/k3s/config.yaml
+sudo systemctl restart k3s-agent
+journalctl -u k3s-agent --since "$(systemctl show k3s-agent -p ActiveEnterTimestamp --value)" | grep -c secondaryNodeIP   # 0
 
 # Fase 2 - GPU no k8s + Jellyfin (2026-11-22)
 # [worker3] GID dos device files

@@ -44,7 +44,7 @@ Com lease de 1 h (T1 30 min, T2 52,5 min), as renovações por volta de 09:05 e 
 
 O lease do roteador já voltou para 1 dia. Falta aplicar **IP fixo no netplan em todos os nodes**, mantendo a reserva DHCP no roteador como guarda contra conflito, e fixar o `node-ip` IPv4 do k3s.
 
-1. **worker3** (`.106`). Manter `match`/`set-name: enp6s0`/`wakeonlan: true` do arquivo do subiquity. Gateway `192.168.3.1`, DNS `192.168.3.200`. Confirmar o DNS a partir do lease antes de aplicar.
+1. **worker3** (`.106`): ✅ feito em 2026-12-05 — `/etc/netplan/90-worker3.yaml` (complementa o arquivo do subiquity) com IP fixo, `dhcp6: false` e `accept-ra: false`, e `node-ip` no `/etc/rancher/k3s/config.yaml` (o diretório não existe num agent: `mkdir -p` antes). Node registrado só com `192.168.3.106,worker3`, validado após reboot. Procedimento original: Manter `match`/`set-name: enp6s0`/`wakeonlan: true` do arquivo do subiquity. Gateway `192.168.3.1`, DNS `192.168.3.200`. Confirmar o DNS a partir do lease antes de aplicar.
    ```bash
    ls /etc/netplan/ && sudo cat /etc/netplan/*.yaml
    grep -rs "config: disabled" /etc/cloud/cloud.cfg.d/ || echo 'network: {config: disabled}' | sudo tee /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
@@ -123,7 +123,7 @@ With a 1 h lease (T1 30 min, T2 52.5 min), the renewals around 09:05 and 09:27 p
 
 The router lease is already back to 1 day. What remains is **a static IP in netplan on every node**, keeping the router's DHCP reservation as a guard against conflicts, and pinning the k3s IPv4 `node-ip`.
 
-1. **worker3** (`.106`). Keep `match`/`set-name: enp6s0`/`wakeonlan: true` from the subiquity file. Gateway `192.168.3.1`, DNS `192.168.3.200`. Confirm the DNS from the lease before applying.
+1. **worker3** (`.106`): ✅ done on 2026-12-05 — `/etc/netplan/90-worker3.yaml` (complements the subiquity file) with a static IP, `dhcp6: false` and `accept-ra: false`, plus `node-ip` in `/etc/rancher/k3s/config.yaml` (the directory doesn't exist on an agent: `mkdir -p` first). Node registered only with `192.168.3.106,worker3`, validated after a reboot. Original procedure: Keep `match`/`set-name: enp6s0`/`wakeonlan: true` from the subiquity file. Gateway `192.168.3.1`, DNS `192.168.3.200`. Confirm the DNS from the lease before applying.
    ```bash
    ls /etc/netplan/ && sudo cat /etc/netplan/*.yaml
    grep -rs "config: disabled" /etc/cloud/cloud.cfg.d/ || echo 'network: {config: disabled}' | sudo tee /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg

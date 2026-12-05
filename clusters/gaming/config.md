@@ -39,12 +39,38 @@ Avisos esperados no log do Wolf (inofensivos): `No valid container ID found in m
 
 ## `config.toml` do Wolf (`/srv/games/wolf/cfg/config.toml`)
 
-Fica **fora do repositório**: contém os certificados dos clientes pareados. O Wolf gera o arquivo no primeiro start e o reescreve (com aspas simples) a cada pareamento. Backups das edições ficam ao lado (`config.toml.bak*-2026-11-22`).
+Versionado em [`apps/wolf/config/config.toml`](../../apps/wolf/config/config.toml) desde 2026-12-05, **sem os blocos `[[paired_clients]]`** (certificados dos clientes pareados, que só existem no worker3). O Wolf gera o arquivo no primeiro start e o reescreve (com aspas simples) a cada pareamento. `key.pem`/`cert.pem` do servidor nunca vão para o repositório (guard no `.gitignore`). Backups das edições ficam ao lado (`config.toml.bak*`).
+
+O repositório é a fonte de verdade dos apps e perfis. A direção normal é **repo → worker3**: editar no repo, aplicar com o procedimento abaixo (que reanexa os pareamentos existentes) e reiniciar o Wolf. Se alguma mudança for feita pelo Wolf UI, exportar de volta para o repo.
+
+```bash
+# Exportar (worker3 -> repo) [PC, Git Bash, raiz do repo]
+MSYS_NO_PATHCONV=1 kubectl -n gaming exec deploy/wolf -c wolf -- cat /etc/wolf/cfg/config.toml \
+  | awk '/^\[\[?paired_clients/{skip=1; next} /^\[/{skip=0} !skip' > apps/wolf/config/config.toml
+grep -c "BEGIN CERTIFICATE" apps/wolf/config/config.toml        # tem que dar 0
+
+# Aplicar (repo -> worker3), preservando os pareamentos
+scp apps/wolf/config/config.toml kubecluster@192.168.3.106:~/wolf-config.toml          # [PC]
+F=/srv/games/wolf/cfg/config.toml                                                       # [worker3]
+sudo cp "$F" "$F.bak-$(date +%F-%H%M)"
+sudo awk '/^\[\[?paired_clients/{k=1} /^\[/ && !/^\[\[?paired_clients/{k=0} k' "$F" > ~/paired.toml
+grep -c '^\[\[paired_clients\]\]' ~/paired.toml                # nº de clientes pareados (>= 1)
+cat ~/wolf-config.toml ~/paired.toml | sudo tee "$F" >/dev/null
+sudo grep -c '^\[\[paired_clients\]\]' "$F"                    # mesmo número de antes
+rm ~/wolf-config.toml ~/paired.toml
+kubectl -n gaming rollout restart deploy/wolf                    # [PC] o Wolf só lê o arquivo no start
+```
+
+Estado dos apps (2026-12-05):
+- Perfil `moonlight-profile-id` (lista direta do Moonlight): **Wolf UI** e **Test ball**.
+- Perfil `user` (dentro do Wolf UI): RetroArch, Steam, Pegasus, Lutris, Prismlauncher, EmulationStation, Kodi. Removidos a pedido: Steam do perfil do Moonlight, Firefox e Desktop (xfce).
+- Cliente principal: Samsung The Frame 55" (Moonlight-tizen 1.20.0, cabo). **1920x1080, 60 FPS, HEVC, 30 Mbps** funciona bem, com áudio e sem travamentos (2026-12-05). Os problemas anteriores na TV (sem áudio, Moonlight travando) não se repetiram depois do bitrate novo e do Wolf reiniciado sem estado sobrando. O bitrate é só o valor configurado no app, não uma medida da rede: a TV estava em 9 Mbps (o Wolf logava `Adjusted video bitrate to 6508 Kbps`, já descontados FEC de 20%, áudio e overhead).
+- `TZ=America/Sao_Paulo` no `env` de todos os apps `docker`: os containers dos apps não herdam o `TZ` do pod do Wolf e vinham em `Europe/London` (o padrão das imagens). Validado em 2026-12-05 (`docker exec <app> date` com `-03`).
 
 Edições feitas à mão (2026-11-22):
 
 - **`"NetworkMode": "host",`** adicionado depois de cada `"IpcMode": "host",` no `base_create_json` de todos os apps (consequência do `--bridge=none` do dind — sem isso os apps ficam sem rede).
-- **Bloco da Steam copiado para o perfil `moonlight-profile-id`**. Só os apps desse perfil aparecem direto na lista do Moonlight (Wolf UI, Test ball, Steam); os demais apps do perfil `user` (Firefox, RetroArch, Steam, Pegasus, Lutris, Prismlauncher, Desktop (xfce), EmulationStation, Kodi) aparecem só dentro do Wolf UI.
+- **Bloco da Steam copiado para o perfil `moonlight-profile-id`**. Só os apps desse perfil aparecem direto na lista do Moonlight (Wolf UI, Test ball, Steam); os demais apps do perfil `user` (Firefox, RetroArch, Steam, Pegasus, Lutris, Prismlauncher, Desktop (xfce), EmulationStation, Kodi) aparecem só dentro do Wolf UI. *(Desfeito em 2026-12-05: a Steam voltou a ficar só no perfil `user`.)*
 
 Edições temporárias de depuração (app "Debug shell" e `WOLF_UI_ARGS=--display-driver wayland --verbose` no Wolf UI) foram removidas em 2026-11-22.
 
