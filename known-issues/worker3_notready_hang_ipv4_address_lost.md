@@ -9,7 +9,7 @@
 **Status**: 🔴 Causa provável identificada (não comprovada) — mitigação (IP fixo nos nodes) pendente
 **Componente(s)**: worker3 (`enp6s0`, Realtek RTL8125, `systemd-networkd`), roteador Huawei WiFi BE3 (DHCP), k3s-agent, mounts NFS do TrueNAS
 **Identificado em**: 2026-11-24
-**Relacionado**: [worker1_system_ssd_not_detected_by_bios.md](worker1_system_ssd_not_detected_by_bios.md) (o roteador também ignorou a reserva DHCP do worker1 no mesmo dia)
+**Relacionado**: [worker1_system_ssd_failure_and_reinstall.md](../troubleshooting/worker1_system_ssd_failure_and_reinstall.md) (o roteador também ignorou a reserva DHCP do worker1 no mesmo dia)
 
 O worker3 ficou `NotReady` com o servidor ligado. Monitor e teclado conectados nele não respondiam. Ao tirar e recolocar o cabo de rede, tudo voltou, inclusive vídeo e teclado, sem reboot.
 
@@ -76,7 +76,7 @@ O lease do roteador já voltou para 1 dia. Falta aplicar **IP fixo no netplan em
    No PC: `kubectl get nodes -o custom-columns=NAME:.metadata.name,IPS:.status.addresses[*].address` deve mostrar só `192.168.3.106,worker3`. Depois, `sudo reboot` para validar.
 2. **worker2** (`.105`, VM no TrueNAS): mesmo procedimento. Conferir antes o nome da interface e o netplan atual.
 3. **control-plane** (`.100`) por último, com cuidado: é o servidor da API e o host do Kube-VIP (VIPs `.101` e `.200`–`.214`). Usar `node-ip` no `config.yaml` do **server** e testar com console local disponível.
-4. **worker1** (`.102`): já está com IP fixo no adaptador USB. Validar quando o SSD novo chegar.
+4. **worker1** (`.102`): ✅ feito em 2026-12-05 na reinstalação — IP fixo na `enp1s0` (onboard), `accept-ra: false` e `node-ip: 192.168.3.102`. Serve de referência para os outros nodes.
 5. Se ainda estiver em debug, voltar o log do networkd: `sudo systemctl service-log-level systemd-networkd info`.
 6. Opcional: `accept-ra: false` / sem DHCPv6 nos nodes, para o k3s não depender do prefixo IPv6 do ISP.
 7. Depois de aplicado: transformar este registro em troubleshooting doc e registrar o padrão "IP fixo + reserva no roteador como guarda" no `ia/CLAUDE.md` e nos `clusters/*/config.md`.
@@ -88,7 +88,7 @@ O lease do roteador já voltou para 1 dia. Falta aplicar **IP fixo no netplan em
 **Status**: 🔴 Probable cause identified (not proven) — mitigation (static IPs on the nodes) pending
 **Component(s)**: worker3 (`enp6s0`, Realtek RTL8125, `systemd-networkd`), Huawei WiFi BE3 router (DHCP), k3s-agent, TrueNAS NFS mounts
 **Identified on**: 2026-11-24
-**Related**: [worker1_system_ssd_not_detected_by_bios.md](worker1_system_ssd_not_detected_by_bios.md) (the router also ignored worker1's DHCP reservation the same day)
+**Related**: [worker1_system_ssd_failure_and_reinstall.md](../troubleshooting/worker1_system_ssd_failure_and_reinstall.md) (the router also ignored worker1's DHCP reservation the same day)
 
 worker3 went `NotReady` while the server was still powered on. A monitor and keyboard plugged into it didn't respond. Unplugging and replugging the network cable brought everything back, including video and keyboard, with no reboot.
 
@@ -155,7 +155,7 @@ The router lease is already back to 1 day. What remains is **a static IP in netp
    On the PC: `kubectl get nodes -o custom-columns=NAME:.metadata.name,IPS:.status.addresses[*].address` should show only `192.168.3.106,worker3`. Then `sudo reboot` to validate.
 2. **worker2** (`.105`, VM on TrueNAS): same procedure. Check the interface name and current netplan first.
 3. **control-plane** (`.100`) last, carefully: it's the API server and the Kube-VIP host (VIPs `.101` and `.200`–`.214`). Use `node-ip` in the **server's** `config.yaml` and test with local console access available.
-4. **worker1** (`.102`): already has a static IP on the USB adapter. Validate when the new SSD arrives.
+4. **worker1** (`.102`): ✅ done on 2026-12-05 during the reinstall — static IP on `enp1s0` (onboard), `accept-ra: false` and `node-ip: 192.168.3.102`. It serves as the reference for the other nodes.
 5. If it's still in debug, set networkd logging back: `sudo systemctl service-log-level systemd-networkd info`.
 6. Optional: `accept-ra: false` / no DHCPv6 on the nodes, so k3s doesn't depend on the ISP's IPv6 prefix.
 7. Once applied: turn this record into a troubleshooting doc and record the "static IP + router reservation as a guard" pattern in `ia/CLAUDE.md` and in `clusters/*/config.md`.
