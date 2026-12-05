@@ -12,6 +12,7 @@ Quando um problema daqui for resolvido: escreva o post-mortem em `troubleshootin
 
 | Problema | Componente | Tags | Data | Link |
 |---|---|---|---|---|
+| Grafana fica sem resposta ao carregar logs pela primeira vez e a consulta termina com erro de busca de dados | Grafana, Loki | Observability, Grafana, Loki, Resources | 2026-11-25 | [grafana_unresponsive_first_log_load.md](known-issues/grafana_unresponsive_first_log_load.md) |
 | worker3 fica `NotReady` e trava (sem vídeo/teclado) após perder o IPv4 da `enp6s0`; NFS `hard` trava o node; volta ao recolocar o cabo | worker3, roteador (DHCP), k3s-agent, NFS | Network, Node, DHCP, NFS | 2026-11-24 | [worker3_notready_hang_ipv4_address_lost.md](known-issues/worker3_notready_hang_ipv4_address_lost.md) |
 | SSD do sistema do worker1 não é reconhecido pela placa-mãe após reboot (SMART limpo dias antes); node fora do ar | worker1 (hardware) | Hardware, Storage, Node | 2026-11-24 | [worker1_system_ssd_not_detected_by_bios.md](known-issues/worker1_system_ssd_not_detected_by_bios.md) |
 | 🔵 CronJob do Recyclarr trava e dispara `KubeJobNotCompleted` (branch `v8` inexistente, loop de retry infinito) | Recyclarr, CronJob, Alertmanager | Media Stack, CronJob, Alertmanager | 2026-11-08 | [recyclarr_cronjob_hangs_kubejobnotcompleted.md](known-issues/recyclarr_cronjob_hangs_kubejobnotcompleted.md) |
@@ -27,6 +28,7 @@ When a problem here gets resolved: write the post-mortem in `troubleshooting/` (
 
 | Problem | Component | Tags | Date | Link |
 |---|---|---|---|---|
+| Grafana becomes unresponsive when loading logs for the first time and the query ends with a data-fetch error | Grafana, Loki | Observability, Grafana, Loki, Resources | 2026-11-25 | [grafana_unresponsive_first_log_load.md](known-issues/grafana_unresponsive_first_log_load.md) |
 | worker3 goes `NotReady` and hangs (no video/keyboard) after losing the `enp6s0` IPv4; `hard` NFS hangs the node; recovers when the cable is replugged | worker3, router (DHCP), k3s-agent, NFS | Network, Node, DHCP, NFS | 2026-11-24 | [worker3_notready_hang_ipv4_address_lost.md](known-issues/worker3_notready_hang_ipv4_address_lost.md) |
 | worker1 system SSD not detected by the motherboard after a reboot (clean SMART days earlier); node down | worker1 (hardware) | Hardware, Storage, Node | 2026-11-24 | [worker1_system_ssd_not_detected_by_bios.md](known-issues/worker1_system_ssd_not_detected_by_bios.md) |
 | 🔵 Recyclarr CronJob hangs and fires `KubeJobNotCompleted` (nonexistent `v8` branch, infinite retry loop) | Recyclarr, CronJob, Alertmanager | Media Stack, CronJob, Alertmanager | 2026-11-08 | [recyclarr_cronjob_hangs_kubejobnotcompleted.md](known-issues/recyclarr_cronjob_hangs_kubejobnotcompleted.md) |
